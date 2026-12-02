@@ -4,7 +4,7 @@ This project evaluates online text sources for consumer-experience analysis and
 implements a bounded Apple App Store review-ingestion pilot. The source study,
 seven-day live pilot and 80-review human usefulness assessment are complete.
 
-The initial source study identified Apple as the primary source candidate, Google Play
+The initial source study identified Apple as the primary source, Google Play
 as the backup and Steam as the technical regression baseline. The completed
 Apple pilot provides additional evidence about scheduled collection, storage,
 coverage and content quality. Intended data use and long-term retention remain
@@ -12,7 +12,7 @@ unresolved project-level conditions.
 
 ## Final deliverables
 
-Start with the pilot report, then consult the technical and quality reports.
+Start with the pilot report for ingestion or the ABSA final report for modeling.
 
 | Document | Purpose |
 | --- | --- |
@@ -20,6 +20,7 @@ Start with the pilot report, then consult the technical and quality reports.
 | [Technical validation](docs/APPLE_INGESTION_TECHNICAL_VALIDATION.md) | Seven-day per-app evidence, failures, coverage, database integrity and backup/restore proof |
 | [Review quality assessment](docs/APPLE_REVIEW_QUALITY_ASSESSMENT.md) | Human U0–U3 results, sampling, validation and sample limitations |
 | [Duolingo coverage experiment](docs/APPLE_COVERAGE_EXPERIMENT_RESULTS.md) | Completed 72-hour follow-up on depth, frequency, request cost and observed version changes |
+| [ABSA baseline final report](docs/APPLE_ABSA_BASELINE_FINAL_REPORT.md) | Category-Level V1, internal evaluation, error analysis and next steps |
 | [Documentation guide](docs/README.md) | Design, implementation, deployment, operations and historical supporting records |
 
 ## Completed pilot findings
@@ -82,6 +83,13 @@ subsequent provenance-preserving first-round Gold freeze.
 The [final Gold Dataset report](docs/APPLE_ABSA_GOLD_DATASET_REPORT.md)
 records the completed nineteen-review adjudication and frozen eighty-review
 reference dataset, including aggregate results, checksums and limitations.
+
+## Category-Level ABSA baseline
+
+The [baseline final report](docs/APPLE_ABSA_BASELINE_FINAL_REPORT.md) consolidates
+the local lexical and DeBERTa comparisons, the selected whole-review prototype,
+and the limits of the 61-review internal development evaluation. It links
+the historical studies and implementation; row-level data remain private.
 
 ## Earlier source-feasibility evidence
 

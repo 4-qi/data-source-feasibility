@@ -27,6 +27,14 @@
 - [First ABSA annotation results and quality audit](APPLE_ABSA_ANNOTATION_RESULTS.md)
 - [Focused ABSA adjudication and Gold freeze](APPLE_ABSA_ADJUDICATION.md)
 
+## ABSA baseline research
+
+- [Final baseline report: selected V1, evaluation and recommendations](APPLE_ABSA_BASELINE_FINAL_REPORT.md)
+- Initial target-level baseline: [methodology](APPLE_ABSA_BASELINE_METHODOLOGY.md) and [results](APPLE_ABSA_BASELINE_RESULTS.md)
+- Target research: [extraction](APPLE_ABSA_TARGET_EXTRACTION_STUDY.md) and [localization and mapping](APPLE_ABSA_TARGET_LOCALIZATION_MAPPING_STUDY.md)
+- Category-Level V1: [architecture](APPLE_ABSA_CATEGORY_LEVEL_ARCHITECTURE.md) and [original results](APPLE_ABSA_CATEGORY_LEVEL_RESULTS.md)
+- Follow-up studies: [detector and sentiment calibration](APPLE_ABSA_DETECTION_SENTIMENT_CALIBRATION_STUDY.md), [alternative aspect detection](APPLE_ABSA_ALTERNATIVE_ASPECT_DETECTION_STUDY.md) and [independent multi-label feasibility](APPLE_ABSA_MULTILABEL_MODEL_FEASIBILITY.md)
+
 ## Bounded coverage follow-up
 
 - [Duolingo coverage experiment results](APPLE_COVERAGE_EXPERIMENT_RESULTS.md)
