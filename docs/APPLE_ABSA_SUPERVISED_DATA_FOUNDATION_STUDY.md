@@ -12,13 +12,21 @@ negatives. No examined corpus provides ready-to-train coverage of all 12
 categories. Native seven-label UX remains a useful separate software
 prototype, not the preferred route to improve the project aspect detector.
 
-**Readiness: no training now.** First resolve the reuse basis for the
-Trustpilot deposit, the exact release/filter distinction, and the meaning
-of category blanks. Proceed only with a bounded data validation if those
-checks pass. The strongest fallback that preserves the original analytical
+**Readiness audit: defer supervised training (decision D).** The v1 CSV
+has 2,782 aspect-bearing release IDs out of 3,500; excluding 718 all-blank
+aspect rows reconciles the row count, not the paper's polarity totals.
+No verified category-absence examples or internship training grant were
+found. The four-category subset is not trainable as proposed, even with
+Retail supplementation. The strongest fallback that preserves the analytical
 objective is a local teacher and lightweight student on authorized
 in-domain data, contingent on a teacher quality check; direct LLM
 inference is a supplementary comparison, not supervised training.
+
+**PU feasibility: decision B, potentially viable but not ready to train.**
+The release does not identify which true positives are observed or how
+common each project category is in the eligible population. The 718
+all-blank records are not verified zero-aspect reviews. PU does not
+change the readiness audit's decision to defer training.
 
 The [Category-Level V1 reference](APPLE_ABSA_BASELINE_FINAL_REPORT.md) is
 unchanged: local whole-review DeBERTa v3 NLI, original 12 hypotheses, aspect
@@ -636,6 +644,366 @@ No synthetic corpus or Silver artifacts were generated.
 | G. Teacher plus student | In-domain Silver may preserve more of the frozen task; teacher uncertainty is not Gold | Higher initial compute and validation, potentially cheaper student inference; strongest fallback after explicit data rights and teacher quality check. |
 | H. Synthetic augmentation | Designed rare-label and boundary examples, no measured real-world validity | Moderate generation/validation and licensing checks; supplement only, not a training or independent test substitute. |
 
+## Trustpilot Training Data Readiness Audit
+
+### Exact Release and Count Reconciliation
+
+Rechecked the [Figshare v1 metadata](https://api.figshare.com/v2/articles/24980994/versions/1),
+the [paper, sections 3.1 and 3.2](https://link.springer.com/article/10.1007/s10660-025-09948-4)
+and the previously inspected sample. The deposit has exactly one file:
+`Trustpilot_ABSA_dataset.csv` (982,906 bytes; publisher MD5
+`103e3ce55995ba69ab60b3e9364688e4`; SHA-256
+`e0aeb4ea4984a7be31a40dfddb0823b2d3ab5a33e08c5b1e8f1995ff4ba57424`).
+The existing private audit retained only sample rows and file hashes, so
+the release was parsed in memory and checked against those hashes and
+rows; no additional full CSV was saved. The paper defines the categories
+and reports independent annotation by two authors followed by consensus.
+The release does not include a separate codebook, annotations before
+consensus, final row list, exclusion-reason column or filter script.
+
+The 25 columns, in order, are:
+
+```text
+Card_id,Header,Review,Rating,Location,Date,Total Review,shop,Information,Product_features,Item_quality,App_experience,Pricing,Product_availability,Payment,Packaging,Delivered_product_status,Shipping,Return_process,Refund_process,Customer_service,Trust,General,Year,General_text
+```
+
+Each `Card_id` identifies one release row, not a proven upstream review
+ID. Each of the 14 native aspect columns can contribute one polarity
+entry to that row. `General` and `General_text` are not part of the
+14-aspect totals.
+
+| Check | Full v1 CSV | At least one populated aspect | All 14 aspect cells blank |
+| --- | ---: | ---: | ---: |
+| Release rows / distinct `Card_id` | 3,500 / 3,500 | 2,782 / 2,782 | 718 / 718 |
+| Duplicate ID surplus | 0 | 0 | 0 |
+| Distinct exact title/body pairs | 3,421 | 2,767 | 655 |
+| Exact title/body duplicate groups / surplus rows | 36 / 79 | 9 / 15 | 26 / 63 |
+| Distinct normalized title/body pairs | 3,408 | 2,762 | 647 |
+| Distinct exact nonblank bodies / duplicate surplus | 2,356 / 2 | 2,159 / 0 | 197 / 2 |
+| Blank body, title present | 1,142 | 623 | 519 |
+| Blank overall sentiment fields | 341 | 8 | 333 |
+| More than one populated aspect | 1,737 | 1,737 | 0 |
+
+Normalization is NFC, case folding and whitespace collapse applied to
+each field separately for duplicate detection only. Groups are counted
+within each column's population and are not additive across filters.
+There were no malformed CSV rows, blank titles or IDs, blank shops,
+out-of-range star ratings, invalid date/year pairs, or unexpected native
+aspect values. A blank body is not an empty review when the title is
+present; 623 such records have aspect labels. Deduplication is a later
+split operation, not an explanation of the 718-row difference.
+
+The authors describe excluding non-English and out-of-scope or unusable
+reviews. In the CSV the only reproducible count-matching filter is dropping
+all 718 all-blank aspect rows. The file cannot separate those exclusions
+by language, absent sentiment, or another cause, and the matching count
+does not prove the row identities or label values match the final paper
+snapshot. The nonempty subset spans all five shops (139 to 974 rows per
+shop). Of its 2,782 IDs, 1,045 have one aspect, 765 two, 503 three, 266
+four, 135 five, 40 six, 15 seven, and 13 eight: 6,272 aspect assignments,
+about 2.25 per retained ID. Neither aspect assignments nor unique text
+pairs are interchangeable with release review IDs.
+
+| Aspect sentiment | v1 CSV, aspect-present cells | Paper | CSV minus paper |
+| --- | ---: | ---: | ---: |
+| Positive (`1.0`) | 3,806 | 3,850 | -44 |
+| Negative (`0.0`) | 2,466 | 2,387 | +79 |
+| Total | 6,272 | 6,237 | +35 |
+
+The encoding is corroborated by the paper's binary polarity description
+and the observed association of `0.0` with negative annotations and
+`1.0` with favorable annotations in the sample. `0.0` is **not** an
+absence code. The difference is at the aspect-review cell level and is
+still a provenance discrepancy: no alternate final artifact or change
+record establishes whether it is due to revisions, filtering or reporting.
+
+### Annotation Completeness and Usable Supervision
+
+Represent category occurrence and sentiment separately. An explicitly
+supported `positive` presence observation can have either positive or
+`negative` sentiment. `absent` requires a documented assessed absence
+for the specific project category; `unknown` covers unassessed,
+incomplete or unavailable evidence. `unmapped` records a source label
+that does not support transfer under the frozen project definition.
+Neither is a category negative. The paper describes annotating polarities
+for the 14 aspects; it does not establish review-level exhaustiveness,
+nor transfer-level exhaustiveness for our categories. The sample includes
+expressed support, monetary or transaction dimensions omitted under their
+closest source cells. Dropping apparently non-opinion records also
+prevents using the all-blank subset as a validated zero-aspect class.
+
+| Source category | Transfer rule and boundary observed in the audit |
+| --- | --- |
+| `Pricing` | Accept explicit price, fees, discounts or monetary value for occurrence. Do not carry over sentiment where the polarity disagrees with evidence. |
+| `Item_quality` | Material, condition or a concrete defect can transfer to `quality`; generic praise, appearance alone and assortment were not counted in the strict support tally. |
+| `Customer_service` | Assistance, unanswered contact and problem handling can transfer to `customer_support`. A contacted company without a reported assistance outcome or general praise is not enough for the strict tally; employee conduct in a routine service encounter is a different category. |
+| `Shipping` | Count actual delay, delivery, nonarrival or incorrect routing where execution is explicit. Shipping charges are pricing; missing tracking information alone and courier conduct do not prove execution failure. |
+| `Refund_process` / `Return_process` | Count actual completed, failed or delayed processing. Policy, caveats, interface friction and support contact alone remain separate. |
+| `Delivered_product_status` / `Payment` | Missing items or a documented transaction failure can support execution. Item condition or a charge by itself does not. |
+| `App_experience` | 221 populated source cells, but the reviewed label covers broader shopping experiences as well. No validated rule separates functionality, usability, reliability and performance; leave unmapped. |
+
+| Project category | Native-signal release IDs / exact text pairs | Verified presence examples in the existing sample | Verified category negatives | Unknown among 2,782 retained IDs | Audited, not mapped | Ready? |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `pricing` | 465 / 465 | 7 | 0 | 2,775 | 0 | No |
+| `quality` | 745 / 743 | 2 | 0 | 2,776 | 4 | No |
+| `customer_support` | 649 / 644 | 7 | 0 | 2,773 | 2 | No |
+| `fulfillment` | 1,817 / 1,809 | 16 | 0 | 2,763 | 3 | No |
+
+The fulfillment ceiling is the union of the five execution-related
+source columns above, not the sum of their counts. Each source-signal
+pool spans all five shops. Presence examples are bounded checks of
+already-labeled source rows against their text, not new annotations,
+category precision estimates or permission-cleared labels. The checked
+IDs had distinct normalized text pairs within each category. A row may
+support more than one category. The four state columns partition the
+2,782 retained release IDs separately for each category; the other 718
+rows are unverified exclusions, not counted as absent. Unknown includes
+uninspected rows and rows without the selected source signal. Unmapped
+counts apply only to inspected source signals that did not pass the
+strict check. The full number of compatible positives is **not established**;
+the number approved for training is zero.
+
+### Usage Conditions and Maintainer Questions
+
+| Layer | Verified or unresolved |
+| --- | --- |
+| Figshare deposit | Openly downloadable; v1 license fields are null. |
+| Human annotations | The authors describe producing the annotations; no separate reuse grant for them was verified. Article CC BY 4.0 is not a dataset grant. |
+| Trustpilot review text and original collection | User text and platform rights are distinct. The [current consumer terms, sections 4 and 6–8](https://legal.trustpilot.com/for-reviewers/end-user-terms-and-conditions) restrict platform mining, including AI training, absent express permission. They do not resolve authorization for the authors' historical collection or this project's use of the deposit. No applicable permission or collection agreement was verified. |
+| Local training and private checkpoint retention | Both remain unverified for this actual internship project. Private operation does not itself establish permission, and the internship is not presumed noncommercial. |
+| Aggregate results versus public distribution | This report contains aggregate observations only. Ask about retention of aggregate experiment results and checkpoints separately from public release of trained weights. No permission for releasing weights or individual data was established or inferred. |
+
+One draft addressed to the [paper's corresponding author](https://link.springer.com/article/10.1007/s10660-025-09948-4#author-information)
+was saved privately and **not sent**. It asks for the exact final input
+or filters behind 2,782, the polarity-total discrepancy, the meaning
+of `0` and blanks, and the original exhaustive-annotation instruction
+or codebook. It asks which permissions apply separately to the annotation
+and review text for local internship training, private checkpoint and
+aggregate result retention, and any separate restrictions on weight
+distribution. It explicitly asks whether Trustpilot or another rights
+holder must authorize the use. An author response about annotation rights
+alone cannot clear third-party text.
+
+### Retail Personnel-Service Supplement
+
+Rechecked the pinned 10,814-row file and reused the prior 26-row sample.
+The full release's leading source tags are `de` 3,233, `fr` 2,256,
+`en` 1,513, `it` 724, `es` 690, `nl` 621, and 99 missing language
+tags. These are not independently established languages. Without model
+inference or new manual labeling, a true corpus-wide language distribution
+or final English count cannot be established.
+
+A conservative offline screen of the 1,513 tagged English rows required
+at least five words and two distinct English indicators, and checked for
+non-Latin letters or at least two conflicting language indicators. It
+retained 662 rows (659 distinct normalized texts) **for further checking
+only**, flagged six conflicts, and left 845 with insufficient signal.
+It can miss short English reviews and admit mixed or non-English text.
+At least two tagged rows in the original sample were not English. The
+per-category counts below are native presence, not project labels.
+
+| Source category | All release-English flagged rows | Screen-pass rows / distinct normalized texts |
+| --- | ---: | ---: |
+| `store` | 485 | 262 / 262 |
+| `service` | 801 | 528 / 528 |
+| `product` | 440 | 223 / 223 |
+| `return` | 14 | 13 / 13 |
+| `brand` | 160 | 82 / 82 |
+| `price` | 266 | 118 / 118 |
+| `online` | 9 | 8 / 8 |
+| `general` | 259 | 41 / 41 |
+
+Among 15 sampled `service` rows, nine distinct English texts gave
+defensible personnel-service presence evidence (seven passed the lexical
+screen). Routine staff behavior, professionalism and assistance are the
+strongest subcases; general praise, after-sales problem resolution and a
+return dispute were not transferred just because they used the same
+source label. These nine distinct texts are a sample-level lower bound,
+not a verified count of upstream review IDs. The release has no upstream
+review ID and 528 is only the native `service` pool within the selected
+screen, not a personnel-service count or an exhaustive upper bound for all
+English material. The audit established no reliable personnel-service
+negatives. Physical-store behavior also does not validate driver, courier
+or app-mediated behavior. This is a useful supplementary source for
+targeted mapping checks, too noisy for direct training and not cleared
+for reuse. Do not combine it with Trustpilot now.
+
+## Positive-Unlabeled Learning Feasibility
+
+**Decision B: potentially viable, but the present labeling mechanism and
+class priors are not identified.** Positive-unlabeled (PU) learning could
+reduce the need to label every negative, but cannot establish that the
+current release is a training source. This desk study reused the verified
+v1 audit and the existing compatibility observations. No labels, training
+inputs, metrics or model outputs were created.
+
+### P/U States and Population
+
+For one project category, let `Y=1` denote true aspect presence and
+`S=1` denote an observed, defensibly mapped positive. **P** is the
+verified `S=1` subset; a source-positive signal alone does not qualify.
+Both `1.0` and `0.0` polarity cells can support `Y=1`; sentiment is
+separate. **U** inside a defined eligible population means that presence
+was not verified, not that `Y=0`. Quarantine records with unsuitable
+text, incompatible scope or unclear release status; don't move them to a
+negative set. Incompatible annotations remain unmapped. An otherwise
+eligible review with an unmapped label can enter U only after a defined
+eligibility check; the unmapped signal itself stays masked. Keep release
+identity, original annotation, mapping version and duplicate cluster;
+use original title/body, not stars or shop proxies, for prediction.
+
+The 2,782 IDs with at least one populated native aspect are the only
+defensible starting **frame for this release**, not a fully vetted U pool.
+They are conditioned on observed source annotation, not drawn from
+all reviews. Hold the 718 all-blank rows outside that frame: the
+count-matching filter does not identify why each was excluded, and none
+is an audited zero-aspect review. Neither the selected Trustpilot prior
+nor a PU adjustment within this cohort transfers to all Trustpilot
+reviews or to Apple reviews. Independent rights-cleared sampling from a
+broader and clearly defined population would be needed for those
+estimands, including naturally occurring zero-aspect reviews. No pool was
+collected here.
+
+### Label Selection: SCAR vs. SAR
+
+The [source paper, sections 3.1–3.2](https://link.springer.com/article/10.1007/s10660-025-09948-4)
+reports random selection of review messages before filtering, two
+annotators independently assigning polarity by aspect, consensus, and
+exclusion of reviews without in-scope opinions. Multiple aspects were
+allowed and observed. It does not establish that annotators exhaustively
+searched for every applicable aspect or how salience, explicitness or
+unresolved judgments were handled. The existing audit identified
+text-supported dimensions with no corresponding source cell. Moreover,
+requiring clear project-compatible evidence adds another selection step
+after the source annotation, so even an unbiased source selection would
+not make the mapped P representative automatically.
+
+- **SCAR (Selected Completely At Random): not defensible as a working
+  assumption here.** It requires constant selection probability among true
+  positives for that category in that population. Human consensus and
+  random review sampling do not prove that implicit and explicit
+  positives have the same selection probability.
+- **SAR (Selected At Random): a more plausible hypothesis, not verified.**
+  Explicit evidence, length, language, title/body availability, shop and
+  discourse complexity may affect annotation or mapping. Aspect prominence,
+  polarity intensity and competing aspects could remain latent; their
+  absence from observed metadata makes a restricted propensity model
+  especially questionable. Rating and observed label count are neither
+  ground truth nor instruments; label counts are downstream of annotation.
+  No feature effects were fitted or claimed.
+
+As descriptive checks only, any-aspect retention was 623/1,142 (54.6%)
+for title-only rows versus 2,159/2,358 (91.6%) for rows with a nonblank
+body. All titles were present. Across shops this rate ranged from
+453/747 (60.6%) to 139/160 (86.9%). Different text or true aspect
+prevalence, plus filtering or annotation, could explain these differences.
+They are **not** category-specific selection probabilities conditional on
+true presence, and cannot prove or refute SCAR statistically. See the
+[Bekker and Davis survey](https://doi.org/10.1007/s10994-020-05877-5)
+and the [instance-dependent PU survey](https://pubmed.ncbi.nlm.nih.gov/40242552/).
+
+### Category-Level Feasibility
+
+Counts below use distinct release IDs. The acceptance fraction is
+conditional on the existing purposive inspection of tagged rows, not
+precision, true prevalence or a full-corpus acceptance estimate.
+
+| Category | Native signal pool | Confirmed P within audited signal rows | Main selection and mapping risk |
+| --- | ---: | ---: | --- |
+| `pricing` | 465 `Pricing` rows | 7/7 | Best first category for a future check. Explicit value and fees align; monetary feedback may be coded in `Shipping` or `Payment`, and polarity need not transfer. |
+| `quality` | 745 `Item_quality` rows | 2/6 | Clear defects/materials transfer. Generic approval, appearance or product assortment may not. Fashion item positives do not calibrate learning quality. |
+| `customer_support` | 649 `Customer_service` rows | 7/9 | Clear contact/assistance transfers. Generic praise and routine personnel behavior do not; omissions may hide support behind refund or delivery complaints. |
+| `fulfillment` | 1,817 IDs across the union of five transaction columns | 16/19 | Largest observed pool, but costs, tracking, policy and actual execution are entangled. Five-shop fashion transactions do not establish ride or booking transfer. |
+
+The prior audit leaves respectively 2,775, 2,776, 2,773 and 2,763 retained
+IDs unknown for those categories, plus 0, 4, 2 and 3 inspected unmapped
+signals. These counts do not tell how many U reviews are truly negative
+or whether they are informative contrasts. A defensible U frame can be
+specified for each category, but neither its mixture nor the needed
+class prior was verified for any of the four. `App_experience` is not
+`functionality`, broad service is not automatically personnel service,
+and General is not `other`. No full 12-category training corpus results.
+
+### Identifiability and Algorithm Choice
+
+In a fixed population with clean observed positives, the observed fraction
+is `Pr(S=1) = Pr(Y=1) * Pr(S=1 | Y=1)`: prevalence and average labeling
+propensity are different unknowns. Under SCAR the latter is a constant
+`c`; even then a single observed fraction identifies only their product.
+Under SAR the observed score satisfies `Pr(S=1 | X) = e(X) * Pr(Y=1 | X)`
+with positive-label propensity `e(X)`; many pairs produce the same score.
+The broad native-tag counts are not even confirmed observed fractions
+under the project taxonomy. Mixture-prior estimators need defensible
+conditions such as an irreducibility or anchor assumption and representative
+positives, or external prevalence/propensity evidence. No such condition
+or data currently identifies a class prior, and no numeric estimate is made.
+
+| Approach | Assumptions and information needed | Suitability here and how to check |
+| --- | --- | --- |
+| [Elkan–Noto](https://cseweb.ucsd.edu/~elkan/posonly.pdf) | Clean, representative observed P under SCAR and a pooled sample from the same population. Fit the observation score and divide by `c`. Estimating `c` by averaging observation scores on held-out P is an approximation relying on confident positives or external calibration; it is not guaranteed under overlap. No separate prior input if `c` is known. | Simple reference only after selection and calibration are justified. Check on held-out true positive and negative judgments and compare apparent recall on labeled P with true recall. Otherwise the model may learn annotation visibility. |
+| [nnPU](https://papers.neurips.cc/paper_files/paper/2017/file/7cce53cf90577442771720a370c3c723-Paper.pdf) | Representative true-positive distribution and a marginal sample from the same target population, plus known or defensibly estimated category prevalence. SCAR is one way to obtain representative P; known-propensity correction needs separate justification. No additional propensity input for truly representative P, and no separability requirement for the risk identity with a known prior. | Best simple **conditional** comparison for pricing if those assumptions are established. Adds positive loss to the non-negative part of marginal negative loss minus the prior-weighted P negative loss. Clamping limits a form of overfitting; it cannot repair biased P or an erroneous prior. Compare sensitivity across externally supported prior intervals and validate against independent labels. |
+| [SAR-PU](https://proceedings.mlr.press/v94/bekker18a.html) | A plausible, constrained propensity model with overlap, e.g. observable selection covariates plus an anchor, independent dual review or known propensities. Known propensities can recover prevalence in the chosen frame; joint estimation from P/U alone needs extra identifying assumptions, not just a larger model. | Most relevant model **if** instance-dependent selection is documented and estimable. Otherwise propensity and prevalence remain confounded. Validate by label, shop and text structure, and report where propensity is too low for stable reweighting. |
+| [Two-step reliable negatives](https://ijcai.org/proceedings/2003/87) | A score or separation rule must distinguish at least some actual negatives from hidden positives; no explicit numerical prior in many variants. Verified source-compatible positives and independent checks of the selected subset are essential. | Not a shortcut: low similarity to salient P can select implicit positives as negatives. Audit false negatives within flagged groups before any use, never label all U negative or call model-selected negatives verified. |
+
+Here U is a **state** of an unlabeled review. The standard nnPU marginal is
+instead a population draw, which can include reviews that would be
+observed P. A disjoint pool of only `S=0` rows is generally a different
+mixture; do not use it with the same risk formula and unconditional prior
+without a sampling correction. A source-aware design could use one
+sigmoid head per supported category with a shared encoder and grouped
+review splits, category-specific propensity/prior, weighting, masks and
+thresholds. One review may be P for pricing and quality but U for support
+and fulfillment. Pooling priors across heads, letting abundant labels
+dominate, or forcing exactly one label would distort joint predictions.
+No head would infer sentiment or guarantee zero-aspect detection.
+
+### Evaluation, Alternatives and Minimum Gate
+
+On held-out P/U only, measure retrieval of verified observed P at a fixed
+score or budget, ranking of P against U (annotation retrieval, not true
+class ranking), and conditional PU risk/sensitivity under explicit prior
+and propensity assumptions. Under defensible SCAR, observed-P recall
+can proxy true recall in the same population; under SAR it generally
+cannot without valid correction. Plain precision, recall, F1, accuracy
+and AUROC treating U as negative are not ground-truth metrics. A model
+that predicts everything positive can retrieve all P without learning
+specificity. None of these diagnostics establishes Apple transfer.
+
+For any future experiment, separate a small probability-sampled,
+deduplicated Trustpilot truth set (including U, sampling by shop and
+text format with known weights) for estimating category priors,
+checking mapped positives and comparing selection rates among actual
+positives. Keep calibration separate from independent scoring. Two
+blind reviewers should exhaustively decide presence/absence under the
+frozen definitions, log pre-adjudication agreement and preserve
+adjudication. For external claims use a separate, fresh Apple set spanning
+unseen apps, mixed-aspect and natural zero-aspect reviews. Size by desired
+uncertainty and per-class support rather than an arbitrary quota; report
+precision, recall, F1, per-label and micro/macro results only on adjudicated
+references. Compare identical category projections against unchanged
+V1; do not imply full coverage or compare sentiment on PU labels.
+Gold v1 is a small, single-reviewer, app-balanced internal reference
+already used in development, not independent Trustpilot ground truth.
+
+V1 remains an operational research reference and needs no new training
+negatives. Masked supervised loss avoids false negatives but does not
+learn a useful negative boundary when all known examples are positive.
+Teacher-student can expand project coverage only with authorized source
+use and independently tested teacher labels; synthetic contrasts can
+cover boundaries but not establish real prevalence or external accuracy.
+PU itself addresses missing labels under assumptions, not source rights,
+wrong mappings or unsupported classes.
+
+**Minimum future gate:** document permission for the exact release text,
+annotations, local training and checkpoint retention; reconcile the
+final release/filter and obtain the annotation rules; predefine one
+category and eligible population, confirm mapping quality, and establish
+representative positives or an estimable selection mechanism and a
+defensible prevalence interval with independent review. Freeze grouped
+splits and comparison criteria before fitting. If selection, prior
+sensitivity or independent validation cannot pass, retain V1 and defer
+PU. The current study neither trains nor fits these quantities.
+
 ## Independent Evaluation Implications
 
 1. Define and approve the target population and permitted acquisition route.
@@ -670,7 +1038,7 @@ No synthetic corpus or Silver artifacts were generated.
 | --- | --- |
 | Native UX | Independently annotate fresh Apple reviews on unseen apps using the verified UX rules. Document shared input fields and use body-only where training lacks titles; do not infer label transfer from Google Play holdouts. Report per-label support and precision/recall/F1, micro/macro F1 and exact match under native rules, with software flags broken out and external/residual/empty cases reported distinctly. Compare only with a baseline emitting the same native labels on the same texts. |
 | Native AWARE | Use the original definitions for each domain and explicit annotation units; for review-set scoring ensure the reference is exhaustive under that domain's rules. Report by domain; do not use Gold v1 as native ground truth or compare native F1 with project F1. |
-| Compatible subset | Annotate independently under project guidelines. Run V1 unchanged, then project its predictions and the references to exactly the supported categories before scoring both detectors on the same reviews. Report covered labels and out-of-subset-only reviews. An empty projected set is not project zero-aspect. Do not claim a full-taxonomy gain. |
+| Compatible subset | Recruit at least two blind reviewers for a genuinely new, rights-cleared Apple sample under the full 12-category guidelines; hide stars, source labels and predictions, and report agreement before adjudication. Bind and group source review identities and duplicate texts before splitting; keep retailer, app and platform separation where possible. Run V1 unchanged, then project its predictions and the references to exactly the supported categories before scoring both detectors on the same reviews. Report covered labels and out-of-subset-only reviews. An empty projected set is not project zero-aspect. Do not claim a full-taxonomy gain. |
 | Full custom or hybrid | Use the full project taxonomy on the same locked reviews and include actual zero-aspect metrics. For hybrid, score the merged set and log disagreement, duplicate suppression, route/abstention errors and latency separately. Hold V1 sentiment decisions fixed when isolating the detector's contribution to a joint comparison. |
 | Direct LLM or teacher/student | Keep the independent reviews out of prompt design, teacher labeling, student data and calibration. Compare unchanged V1, teacher and student separately against the same human category judgments. For direct ABSA report aspect, Oracle sentiment and joint scores separately, plus schema and exact-evidence validity, abstentions and inference failures. For detector-only comparison keep the V1 sentiment component fixed. |
 
@@ -711,23 +1079,23 @@ validation before any Silver/student work. This changes the source of
 supervision, not the analytical taxonomy. Defer hybrid, full 12-class
 training, model-based labeling at scale and standalone synthetic training.
 
-**Smallest next action, prepared and not sent:** ask the paper's
-[corresponding author, Jozsef Mezei](https://link.springer.com/article/10.1007/s10660-025-09948-4#author-information),
-to identify the applicable release and training rights before any more
-mapping or inference work. The request does not assume that an
-internship is noncommercial or seek public checkpoint release:
+**Supervised data readiness: decision D, defer.** Trustpilot alone (A) has useful
+observed positives but no verified category negatives or training grant.
+Retail (B) adds personnel signals but not validated negatives, reliable
+domain transfer or rights. Broader partial supervision (C) adds mapping
+and deduplication cost without resolving the absence of negatives. A
+source-aware representation can carry observed presence, verified
+absence, unknown and unmapped, masking the last two, but a loss with only
+known positives is insufficient to learn the desired decision boundary.
 
-> For Figshare 24980994 v1, what terms or authorization cover both the
-> annotations and underlying Trustpilot reviews for local supervised
-> training in an internship research prototype and private checkpoint and
-> aggregate-result retention, with no redistribution? Do we need separate
-> approval from Trustpilot or another rights holder? Which rows and release
-> rules correspond to the paper's final 2,782 reviews, and do blank category
-> cells mean assessed absence or unassessed/filtered? A link to the relevant
-> codebook or processing notes would help.
-
-If the rights basis is not established, do not train on the release.
-If established, verify the filtered release and whether the narrowed
-labels have genuine positive and negative support before any training
-decision. No external correspondence, Apple requests, model experiments,
-additional project annotation or locked-data access took place.
+**Final PU decision: B, potentially viable but insufficient evidence for
+training with the current release.** Before revisiting PU, verify rights and
+the exact release and annotation rules. Define one category and population,
+validate label mapping and selection, establish representative positives or
+a defensible selection mechanism and an independently supported class-prior
+interval, and set up independent evaluation before fitting. Conventional
+supervised training would still require verified category absences; adding
+Retail does not supply them. Retain Category-Level V1 as the reference.
+The current V1 settings and Gold v1 were not changed. No
+correspondence, Apple requests, model experiments, new project annotation
+or locked-evaluation access took place.
