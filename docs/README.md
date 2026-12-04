@@ -30,6 +30,7 @@
 ## ABSA baseline research
 
 - [Final baseline report: selected V1, evaluation and recommendations](APPLE_ABSA_BASELINE_FINAL_REPORT.md)
+- [Supervised data feasibility: cross-domain corpus audit and alternative supervision](APPLE_ABSA_SUPERVISED_DATA_FOUNDATION_STUDY.md)
 - Initial target-level baseline: [methodology](APPLE_ABSA_BASELINE_METHODOLOGY.md) and [results](APPLE_ABSA_BASELINE_RESULTS.md)
 - Target research: [extraction](APPLE_ABSA_TARGET_EXTRACTION_STUDY.md) and [localization and mapping](APPLE_ABSA_TARGET_LOCALIZATION_MAPPING_STUDY.md)
 - Category-Level V1: [architecture](APPLE_ABSA_CATEGORY_LEVEL_ARCHITECTURE.md) and [original results](APPLE_ABSA_CATEGORY_LEVEL_RESULTS.md)

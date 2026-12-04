@@ -21,6 +21,7 @@ Start with the pilot report for ingestion or the ABSA final report for modeling.
 | [Review quality assessment](docs/APPLE_REVIEW_QUALITY_ASSESSMENT.md) | Human U0–U3 results, sampling, validation and sample limitations |
 | [Duolingo coverage experiment](docs/APPLE_COVERAGE_EXPERIMENT_RESULTS.md) | Completed 72-hour follow-up on depth, frequency, request cost and observed version changes |
 | [ABSA baseline final report](docs/APPLE_ABSA_BASELINE_FINAL_REPORT.md) | Category-Level V1, internal evaluation, error analysis and next steps |
+| [Supervised aspect classification data feasibility](docs/APPLE_ABSA_SUPERVISED_DATA_FOUNDATION_STUDY.md) | Cross-domain corpus audit, training prerequisites and alternative supervision |
 | [Documentation guide](docs/README.md) | Design, implementation, deployment, operations and historical supporting records |
 
 ## Completed pilot findings
@@ -90,6 +91,11 @@ The [baseline final report](docs/APPLE_ABSA_BASELINE_FINAL_REPORT.md) consolidat
 the local lexical and DeBERTa comparisons, the selected whole-review prototype,
 and the limits of the 61-review internal development evaluation. It links
 the historical studies and implementation; row-level data remain private.
+
+The [supervised data feasibility study](docs/APPLE_ABSA_SUPERVISED_DATA_FOUNDATION_STUDY.md)
+prioritizes a bounded, rights-gated cross-domain label assessment and
+keeps native UX as a separate software-feedback task. No supervised route
+is training-ready; the frozen 12-category V1 remains the reference.
 
 ## Earlier source-feasibility evidence
 
