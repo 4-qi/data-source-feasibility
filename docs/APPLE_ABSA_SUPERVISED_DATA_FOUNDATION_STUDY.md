@@ -171,7 +171,7 @@ PU learning could potentially reduce the need for individually annotated negativ
 
 It also cannot resolve unclear usage permissions, incorrect category mappings, or the lack of a representative zero-aspect population.
 
-**Final assessment: Decision B — PU learning is potentially viable, but the current Trustpilot data do not provide sufficient evidence for training.**
+PU learning remains a potential option, but the available Trustpilot annotations do not currently provide a sufficiently reliable foundation for training.
 
 Pricing is the most promising category for a future investigation because all seven inspected Pricing examples were consistent with the project definition. Nevertheless, this small inspection cannot establish the mapping accuracy or representativeness of the full dataset.
 
@@ -249,5 +249,3 @@ The immediate recommendation is therefore to:
 The Trustpilot dataset should only be reconsidered when the applicable data-use permissions, annotation rules, positive-label selection mechanism, and category-prior requirements can be established.
 
 If those conditions cannot be resolved, the project should not force the dataset into a supervised training pipeline.
-
-**The purpose of this investigation was to establish whether a reliable training foundation exists, not to guarantee that model training can begin. The current findings provide a clear basis for retaining the existing prototype and choosing a more defensible direction for future development.**
